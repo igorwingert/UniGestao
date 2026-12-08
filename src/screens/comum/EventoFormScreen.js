@@ -9,20 +9,24 @@ import { espaco } from '../../theme';
 import { TIPOS_EVENTO } from '../../utils/constantes';
 import { dataBRparaISO, formatarData, mascararData } from '../../utils/datas';
 
+// Evento "vazio" para o cadastro novo: assim nunca lemos propriedades de undefined.
+const EVENTO_NOVO = { id: null, titulo: '', descricao: '', tipo: 'prazo', data_inicio: null, data_fim: null, semestre: '' };
+
 export default function EventoFormScreen({ navigation, route }) {
-  const evento = route.params?.evento;
-  const [titulo, setTitulo] = useState(evento?.titulo ?? '');
-  const [descricao, setDescricao] = useState(evento?.descricao ?? '');
-  const [tipo, setTipo] = useState(evento?.tipo ?? 'prazo');
-  const [inicio, setInicio] = useState(evento ? formatarData(evento.data_inicio) : '');
-  const [fim, setFim] = useState(evento?.data_fim ? formatarData(evento.data_fim) : '');
-  const [semestre, setSemestre] = useState(evento?.semestre ?? '');
+  const editando = Boolean(route.params?.evento);
+  const evento = route.params?.evento ?? EVENTO_NOVO;
+  const [titulo, setTitulo] = useState(evento.titulo);
+  const [descricao, setDescricao] = useState(evento.descricao);
+  const [tipo, setTipo] = useState(evento.tipo);
+  const [inicio, setInicio] = useState(evento.data_inicio ? formatarData(evento.data_inicio) : '');
+  const [fim, setFim] = useState(evento.data_fim ? formatarData(evento.data_fim) : '');
+  const [semestre, setSemestre] = useState(evento.semestre);
   const [erros, setErros] = useState({});
   const [salvando, setSalvando] = useState(false);
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: evento ? 'Editar evento' : 'Novo evento' });
-  }, [navigation, evento]);
+    navigation.setOptions({ title: editando ? 'Editar evento' : 'Novo evento' });
+  }, [navigation, editando]);
 
   async function salvar() {
     const dataInicio = dataBRparaISO(inicio);
@@ -38,7 +42,7 @@ export default function EventoFormScreen({ navigation, route }) {
 
     setSalvando(true);
     const ok = await executarComAlerta(() =>
-      salvarEvento({ id: evento?.id, titulo, descricao, tipo, data_inicio: dataInicio, data_fim: dataFim, semestre })
+      salvarEvento({ id: evento.id, titulo, descricao, tipo, data_inicio: dataInicio, data_fim: dataFim, semestre })
     );
     setSalvando(false);
     if (ok) navigation.goBack();
@@ -89,7 +93,7 @@ export default function EventoFormScreen({ navigation, route }) {
       />
       <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} multiline />
       <Botao titulo="Salvar" icone="checkmark" onPress={salvar} carregando={salvando} />
-      {evento ? <Botao titulo="Excluir evento" icone="trash-outline" variante="perigo" onPress={remover} /> : null}
+      {editando ? <Botao titulo="Excluir evento" icone="trash-outline" variante="perigo" onPress={remover} /> : null}
     </Tela>
   );
 }

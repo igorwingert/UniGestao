@@ -38,10 +38,11 @@
           "cameraPermission": "O UniGestão usa a câmera para fotografar documentos e anexá-los às solicitações."
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "expo-status-bar"
     ],
     "experiments": {
-      "reactCompiler": true
+      "reactCompiler": false
     }
   }
 }
