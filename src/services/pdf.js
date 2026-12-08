@@ -1,4 +1,5 @@
 // Geração de documentos em PDF (histórico, declarações e relatórios) com expo-print.
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Alert, Platform } from 'react-native';
@@ -165,18 +166,37 @@ export function htmlRelatorio(rel) {
   return pagina('Relatório Institucional', corpo);
 }
 
+// Nome de arquivo seguro: "Histórico de Ana" -> "Historico_de_Ana"
+function nomeDeArquivo(titulo) {
+  const base = titulo
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return `${base || 'documento'}.pdf`;
+}
+
 // Gera o PDF a partir do HTML e abre o menu de compartilhamento (salvar, enviar etc.).
+// O expo-print grava numa pasta que o Expo Go não deixa compartilhar, então pedimos o PDF
+// em base64 e gravamos nós mesmos no cache do app antes de compartilhar.
 export async function gerarECompartilharPdf(html, titulo) {
   try {
     if (Platform.OS === 'web') {
       await Print.printAsync({ html });
       return;
     }
-    const { uri } = await Print.printToFileAsync({ html });
+    const { base64 } = await Print.printToFileAsync({ html, base64: true });
+    const pasta = new Directory(Paths.cache, 'pdfs');
+    pasta.create({ intermediates: true, idempotent: true });
+    const arquivo = new File(pasta, nomeDeArquivo(titulo));
+    if (arquivo.exists) arquivo.delete();
+    arquivo.create();
+    await arquivo.write(base64, { encoding: 'base64' });
+
     if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: titulo });
+      await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: titulo });
     } else {
-      await Print.printAsync({ uri });
+      await Print.printAsync({ uri: arquivo.uri });
     }
   } catch (erro) {
     Alert.alert('Erro ao gerar PDF', erro.message);
